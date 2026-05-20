@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3학년 발표 뽑기</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #fce4ec;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px 10px; /* 화면 사방에 적절한 여백 부여 */
+            overflow-y: auto; /* 화면이 아주 작을 때는 잘리지 않고 스크롤이 되도록 변경 */
+        }
+
+        h1 {
+            color: #d81b60;
+            font-size: clamp(2rem, 5vw, 3rem); /* 화면 크기에 맞게 타이틀 글자 크기 조절 */
+            margin-top: 0;
+            margin-bottom: 15px; /* 여백 축소 */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .container {
+            background-color: white;
+            padding: clamp(15px, 4vw, 25px); /* 내부 여백 컴팩트하게 조절 */
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 550px; /* 최대 너비를 살짝 줄여 한 화면에 잘 담기도록 설정 */
+            width: 100%;
+        }
+
+        .picker-area {
+            height: clamp(100px, 15vh, 130px); /* 화면 높이에 맞춰 반응형으로 높이 조절 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+            background-color: #f8bbd0;
+            border-radius: 15px;
+            border: 5px dashed #f06292;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-text {
+            font-size: clamp(3.5rem, 8vw, 4.5rem); /* 글자 크기 최적화 */
+            color: #c2185b;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+
+        .spinning {
+            animation: bounce 0.3s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(-5px) scale(1); }
+            to { transform: translateY(5px) scale(1.05); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        button {
+            font-family: 'Jua', sans-serif;
+            font-size: clamp(1.2rem, 3vw, 1.4rem);
+            padding: 10px 25px; /* 버튼 크기 최적화 */
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        #pick-btn {
+            background-color: #ff4081;
+            color: white;
+        }
+
+        #pick-btn:hover:not(:disabled) {
+            background-color: #e91e63;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.2);
+        }
+        
+        #pick-btn:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        #reset-btn {
+            background-color: #00bcd4;
+            color: white;
+        }
+
+        #reset-btn:hover {
+            background-color: #0097a7;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background-color: #bdbdbd;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px; /* 간격을 살짝 좁혀 컴팩트하게 배치 */
+            margin-top: 20px;
+        }
+
+        .student-num {
+            background-color: #e1bee7;
+            color: #6a1b9a;
+            padding: clamp(6px, 1.5vh, 10px); /* 화면 높이에 맞춰 패딩 조절 */
+            border-radius: 10px;
+            font-size: clamp(1rem, 2.5vw, 1.15rem);
+            font-weight: bold;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .student-num.picked {
+            background-color: #eeeeee;
+            color: #9e9e9e;
+            text-decoration: line-through;
+            border-color: #e0e0e0;
+            opacity: 0.6;
+        }
+        
+        .student-num.highlight {
+            background-color: #fff59d;
+            border-color: #fbc02d;
+            transform: scale(1.08);
+            color: #f57f17;
+            z-index: 1;
+        }
+        
+        .student-num.spinning-highlight {
+            background-color: #ffff00 !important; /* 초강력 형광 노란색 */
+            color: #000000 !important;            /* 선명한 검은색 글씨로 시인성 극대화 */
+            border-color: #ffd600 !important;
+            transform: scale(1.18);               /* 한 화면에서 조화롭게 보이기 위해 스케일 살짝 조정 */
+            box-shadow: 0 0 20px #ffff00, 0 0 8px #ffea00; /* 눈부신 네온 발광 효과 */
+            z-index: 2;
+            text-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>두구두구~ 발표 요정은?</h1>
+    
+    <div class="container">
+        <div class="picker-area">
+            <div id="result" class="result-text">?</div>
+        </div>
+
+        <div class="controls">
+            <button id="pick-btn">뽑기!</button>
+            <button id="reset-btn">다시 하기</button>
+        </div>
+
+        <div id="student-grid" class="student-grid">
+            <!-- 자바스크립트로 학생 번호가 여기에 추가됩니다. -->
+        </div>
+    </div>
+
+    <script>
+        const totalStudents = 16;
+        let availableStudents = [];
+        let isSpinning = false;
+        
+        const resultDisplay = document.getElementById('result');
+        const pickBtn = document.getElementById('pick-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const grid = document.getElementById('student-grid');
+
+        // 초기화 함수
+        function init() {
+            availableStudents = Array.from({length: totalStudents}, (_, i) => i + 1);
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= totalStudents; i++) {
+                const div = document.createElement('div');
+                div.className = 'student-num';
+                div.id = `stu-${i}`;
+                div.textContent = `${i}번`;
+                grid.appendChild(div);
+            }
+            
+            resultDisplay.textContent = '?';
+            resultDisplay.classList.remove('spinning');
+            pickBtn.disabled = false;
+            pickBtn.textContent = '뽑기!';
+        }
+
+        // 폭죽(색종이) 효과 생성 함수
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'absolute';
+                confetti.style.width = '10px';
+                confetti.style.height = '10px';
+                confetti.style.backgroundColor = ['#ffeb3b', '#ff4081', '#00bcd4', '#4caf50'][Math.floor(Math.random() * 4)];
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.opacity = Math.random() + 0.5;
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                document.body.appendChild(confetti);
+
+                const animationDuration = Math.random() * 2 + 1;
+                
+                confetti.animate([
+                    { transform: `translate3d(0,0,0) rotate(0)`, opacity: 1 },
+                    { transform: `translate3d(${Math.random() * 100 - 50}px, 100vh, 0) rotate(${Math.random() * 360 + 360}deg)`, opacity: 0 }
+                ], {
+                    duration: animationDuration * 1000,
+                    easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                    fill: 'forwards'
+                });
+
+                setTimeout(() => {
+                    confetti.remove();
+                }, animationDuration * 1000);
+            }
+        }
+
+        // 발표자 뽑기 시작 함수
+        function pickStudent() {
+            if (availableStudents.length === 0 || isSpinning) return;
+
+            isSpinning = true;
+            pickBtn.disabled = true;
+            resultDisplay.classList.add('spinning');
+            
+            // 이전 불빛 효과 일시 제거
+            document.querySelectorAll('.student-num').forEach(el => {
+                el.classList.remove('highlight');
+                el.classList.remove('spinning-highlight');
+            });
+
+            let spins = 0;
+            const maxSpins = 20 + Math.floor(Math.random() * 10); // 20~30번 깜빡임
+            let speed = 50; // 초기 회전 속도
+
+            function spin() {
+                // 이전 루프의 반짝임 효과 지우기
+                document.querySelectorAll('.student-num').forEach(el => el.classList.remove('spinning-highlight'));
+
+                // 남은 학생 중 임의로 선택하여 화면에 임시 표시
+                const randomVisualIndex = Math.floor(Math.random() * availableStudents.length);
+                const tempNum = availableStudents[randomVisualIndex];
+                resultDisplay.textContent = `${tempNum}번`;
+
+                // 실시간으로 돌아가고 있는 해당 번호판에 밝은 형광 노란색 네온 불빛 켜기
+                const tempElement = document.getElementById(`stu-${tempNum}`);
+                if (tempElement) {
+                    tempElement.classList.add('spinning-highlight');
+                }
+
+                spins++;
+
+                if (spins < maxSpins) {
+                    // 점차 느려지도록 딜레이 증가
+                    if (spins > maxSpins * 0.7) {
+                        speed += 20; 
+                    }
+                    setTimeout(spin, speed);
+                } else {
+                    // 최종 선택 단계로 이동
+                    finishSpin();
+                }
+            }
+
+            spin();
+        }
+
+        // 최종 선택 완료 처리 함수
+        function finishSpin() {
+            // 임시 실시간 불빛 효과 모두 초기화
+            document.querySelectorAll('.student-num').forEach(el => el.classList.remove('spinning-highlight'));
+
+            const selectedIndex = Math.floor(Math.random() * availableStudents.length);
+            const finalNumber = availableStudents[selectedIndex];
+            
+            // 남은 목록에서 제외하여 중복 방지
+            availableStudents.splice(selectedIndex, 1);
+
+            // 결과창에 번호 표시 및 애니메이션 중지
+            resultDisplay.textContent = `${finalNumber}번`;
+            resultDisplay.classList.remove('spinning');
+            
+            // 선택된 번호판 스타일 업데이트 (선택 완료 색상 + 최종 강조 노란 불빛)
+            const studentElement = document.getElementById(`stu-${finalNumber}`);
+            studentElement.classList.add('picked');
+            studentElement.classList.add('highlight'); 
+            
+            // 축하 폭죽 효과 발생
+            createConfetti();
+
+            isSpinning = false;
+            
+            // 모든 학생이 다 뽑혔는지 여부에 따라 버튼 비활성화 및 텍스트 변경
+            if (availableStudents.length === 0) {
+                pickBtn.textContent = '모두 발표 완료!';
+            } else {
+                pickBtn.disabled = false;
+            }
+        }
+
+        // 이벤트 리스너 등록
+        pickBtn.addEventListener('click', pickStudent);
+        resetBtn.addEventListener('click', init);
+
+        // 첫 실행 시 화면 초기화
+        init();
+    </script>
+</body>
+</html>
